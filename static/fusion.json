@@ -62,7 +62,7 @@
     },
     {
       "name": "Data Structures",
-      "description": "Endpoints for managing data structures within your organization. These endpoints allow you to search and filter data structures scoped to your org or a specific team, retrieve a data structure by ID including its full field specification, "
+      "description": "Search, retrieve, create, partially update, clone, and delete data structures within your organization. Search results can be filtered by team, and individual resources include their full field specification."
     },
     {
       "name": "Users",
@@ -255,7 +255,8 @@
             "in": "header",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "example": "12989"
             }
           }
         ],
@@ -383,7 +384,7 @@
             "name": "fields",
             "required": false,
             "in": "query",
-            "description": "Comma-separated list of fields to include in the response.\n\nAllowed fields:\n- id\n- name\n- teamId\n- description\n- folderId\n- usedPackages\n- isInvalid\n- isActive\n- isLocked\n- isPaused\n- isWaiting\n- sequential\n- lastEdit\n- scheduling\n- hookId\n- deleted\n- deletedBy\n- blueprint\n- debug",
+            "description": "Comma-separated list of fields to include in the response.\n\nAllowed fields:\n- id\n- name\n- teamId\n- description\n- folderId\n- usedPackages\n- isInvalid\n- isActive\n- isLocked\n- isPaused\n- isWaiting\n- sequential\n- lastEdit\n- createdAt\n- scheduling\n- hookId\n- deleted\n- deletedBy\n- blueprint\n- debug",
             "schema": {
               "example": "id,name",
               "type": "string"
@@ -629,7 +630,7 @@
             "name": "fields",
             "required": false,
             "in": "query",
-            "description": "Comma-separated list of fields to include in the response.\n\nAllowed fields:\n- id\n- name\n- teamId\n- description\n- folderId\n- usedPackages\n- isInvalid\n- isActive\n- isLocked\n- isPaused\n- isWaiting\n- sequential\n- lastEdit\n- scheduling\n- hookId\n- deleted\n- deletedBy",
+            "description": "Comma-separated list of fields to include in the response.\n\nAllowed fields:\n- id\n- name\n- teamId\n- description\n- folderId\n- usedPackages\n- isInvalid\n- isActive\n- isLocked\n- isPaused\n- isWaiting\n- sequential\n- lastEdit\n- createdAt\n- scheduling\n- hookId\n- deleted\n- deletedBy",
             "schema": {
               "example": "id,name",
               "type": "string"
@@ -639,7 +640,7 @@
             "name": "property",
             "required": false,
             "in": "query",
-            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\n\nAllowed fields:\n- id\n- name\n- teamId\n- description\n- folderId\n- isInvalid\n- isActive\n- isLocked\n- isPaused\n- lastEdit\n- hookId\n- deleted\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (case-insensitive regex match)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
+            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\nInvalid expressions or unsupported fields return 400. This is not a field-selection list.\n\nAllowed fields:\n- id\n- name\n- teamId\n- description\n- folderId\n- isInvalid\n- isActive\n- isLocked\n- isPaused\n- lastEdit\n- createdAt\n- hookId\n- deleted\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (at most 256 UTF-16 code units; Mongo: JavaScript-compatible regex syntax; PostgreSQL: ILIKE contains-like matching)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
             "schema": {
               "example": [
                 "teamId==3849"
@@ -654,7 +655,7 @@
             "name": "start",
             "required": false,
             "in": "query",
-            "description": "Paging cursor. Must correspond to \"orderby\" field and used only when it is set.",
+            "description": "Opaque paging cursor: pass \"_page.next\" from the previous response unchanged, keeping the same \"orderby\". Omitted or empty values select the first page; invalid nonempty cursors return 400.",
             "schema": {
               "type": "string"
             }
@@ -669,13 +670,13 @@
               "maximum": 200,
               "default": 50
             },
-            "description": "Maximum number of items to return. Must be a positive integer. Range 1–200."
+            "description": "Maximum number of items to return. Supplied values must be positive integers or return 400. Values above 200 are capped; omitted or empty values default to 50. Minimum 1."
           },
           {
             "name": "orderby",
             "required": false,
             "in": "query",
-            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, name, lastEdit.",
+            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, name, lastEdit, createdAt. Invalid, empty or duplicate sort fields return 400.",
             "schema": {
               "example": "+id",
               "type": "string"
@@ -1204,7 +1205,7 @@
             "name": "property",
             "required": false,
             "in": "query",
-            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\n\nAllowed fields:\n- version\n- createdAt\n- comment\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (case-insensitive regex match)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
+            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\nInvalid expressions or unsupported fields return 400. This is not a field-selection list.\n\nAllowed fields:\n- version\n- createdAt\n- comment\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (at most 256 UTF-16 code units; Mongo: JavaScript-compatible regex syntax; PostgreSQL: ILIKE contains-like matching)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
             "schema": {
               "example": [
                 "teamId==3849"
@@ -1219,7 +1220,7 @@
             "name": "start",
             "required": false,
             "in": "query",
-            "description": "Paging cursor. Must correspond to \"orderby\" field and used only when it is set.",
+            "description": "Opaque paging cursor: pass \"_page.next\" from the previous response unchanged, keeping the same \"orderby\". Omitted or empty values select the first page; invalid nonempty cursors return 400.",
             "schema": {
               "type": "string"
             }
@@ -1234,13 +1235,13 @@
               "maximum": 200,
               "default": 50
             },
-            "description": "Maximum number of items to return. Must be a positive integer. Range 1–200."
+            "description": "Maximum number of items to return. Supplied values must be positive integers or return 400. Values above 200 are capped; omitted or empty values default to 50. Minimum 1."
           },
           {
             "name": "orderby",
             "required": false,
             "in": "query",
-            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: version, createdAt.",
+            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: version, createdAt. Invalid, empty or duplicate sort fields return 400.",
             "schema": {
               "example": "+id",
               "type": "string"
@@ -1524,7 +1525,7 @@
             "name": "property",
             "required": false,
             "in": "query",
-            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\n\nAllowed fields:\n- id\n- name\n- teamId\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (case-insensitive regex match)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
+            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\nInvalid expressions or unsupported fields return 400. This is not a field-selection list.\n\nAllowed fields:\n- id\n- name\n- teamId\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (at most 256 UTF-16 code units; Mongo: JavaScript-compatible regex syntax; PostgreSQL: ILIKE contains-like matching)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
             "schema": {
               "example": [
                 "teamId==3849"
@@ -1539,7 +1540,7 @@
             "name": "start",
             "required": false,
             "in": "query",
-            "description": "Paging cursor. Must correspond to \"orderby\" field and used only when it is set.",
+            "description": "Opaque paging cursor: pass \"_page.next\" from the previous response unchanged, keeping the same \"orderby\". Omitted or empty values select the first page; invalid nonempty cursors return 400.",
             "schema": {
               "type": "string"
             }
@@ -1554,13 +1555,13 @@
               "maximum": 200,
               "default": 50
             },
-            "description": "Maximum number of items to return. Must be a positive integer. Range 1–200."
+            "description": "Maximum number of items to return. Supplied values must be positive integers or return 400. Values above 200 are capped; omitted or empty values default to 50. Minimum 1."
           },
           {
             "name": "orderby",
             "required": false,
             "in": "query",
-            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, name, scenariosTotal.",
+            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, name, scenariosTotal. Invalid, empty or duplicate sort fields return 400.",
             "schema": {
               "example": "+id",
               "type": "string"
@@ -1804,7 +1805,8 @@
             "description": "Fusion organization ID",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "example": "12989"
             }
           }
         ],
@@ -1921,7 +1923,8 @@
             "description": "Fusion organization ID",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "example": "12989"
             }
           }
         ],
@@ -2046,7 +2049,7 @@
             "name": "property",
             "required": false,
             "in": "query",
-            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\n\nAllowed fields:\n- timestamp\n- messageId\n- userId\n- userName\n- teamId\n- teamName\n- entity\n- entityId\n- action (multi-value)\n- message\n\nFields marked \"multi-value\" accept comma-separated values with == and !=.\nExample: property=action==123,456\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (case-insensitive regex match)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
+            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\nInvalid expressions or unsupported fields return 400. This is not a field-selection list.\n\nAllowed fields:\n- timestamp\n- messageId\n- actorType\n- userId\n- userName\n- teamId\n- teamName\n- entity\n- entityId\n- action (multi-value)\n- message\n\nFields marked \"multi-value\" accept comma-separated values with == and !=.\nExample: property=action==123,456\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (at most 256 UTF-16 code units; Mongo: JavaScript-compatible regex syntax; PostgreSQL: ILIKE contains-like matching)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
             "schema": {
               "example": [
                 "teamId==3849"
@@ -2061,7 +2064,7 @@
             "name": "start",
             "required": false,
             "in": "query",
-            "description": "Paging cursor. Must correspond to \"orderby\" field and used only when it is set.",
+            "description": "Opaque paging cursor: pass \"_page.next\" from the previous response unchanged, keeping the same \"orderby\". Omitted or empty values select the first page; invalid nonempty cursors return 400.",
             "schema": {
               "type": "string"
             }
@@ -2076,13 +2079,13 @@
               "maximum": 200,
               "default": 50
             },
-            "description": "Maximum number of items to return. Must be a positive integer. Range 1–200."
+            "description": "Maximum number of items to return. Supplied values must be positive integers or return 400. Values above 200 are capped; omitted or empty values default to 50. Minimum 1."
           },
           {
             "name": "orderby",
             "required": false,
             "in": "query",
-            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: timestamp.",
+            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: timestamp. Invalid, empty or duplicate sort fields return 400.",
             "schema": {
               "example": "+id",
               "type": "string"
@@ -2217,7 +2220,7 @@
             "name": "property",
             "required": false,
             "in": "query",
-            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\n\nAllowed fields:\n- timestamp\n- messageId\n- userId\n- userName\n- teamId\n- teamName\n- entity\n- entityId\n- action (multi-value)\n- message\n\nFields marked \"multi-value\" accept comma-separated values with == and !=.\nExample: property=action==123,456\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (case-insensitive regex match)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
+            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\nInvalid expressions or unsupported fields return 400. This is not a field-selection list.\n\nAllowed fields:\n- timestamp\n- messageId\n- actorType\n- userId\n- userName\n- teamId\n- teamName\n- entity\n- entityId\n- action (multi-value)\n- message\n\nFields marked \"multi-value\" accept comma-separated values with == and !=.\nExample: property=action==123,456\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (at most 256 UTF-16 code units; Mongo: JavaScript-compatible regex syntax; PostgreSQL: ILIKE contains-like matching)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
             "schema": {
               "example": [
                 "teamId==3849"
@@ -2232,7 +2235,7 @@
             "name": "start",
             "required": false,
             "in": "query",
-            "description": "Paging cursor. Must correspond to \"orderby\" field and used only when it is set.",
+            "description": "Opaque paging cursor: pass \"_page.next\" from the previous response unchanged, keeping the same \"orderby\". Omitted or empty values select the first page; invalid nonempty cursors return 400.",
             "schema": {
               "type": "string"
             }
@@ -2247,13 +2250,13 @@
               "maximum": 200,
               "default": 50
             },
-            "description": "Maximum number of items to return. Must be a positive integer. Range 1–200."
+            "description": "Maximum number of items to return. Supplied values must be positive integers or return 400. Values above 200 are capped; omitted or empty values default to 50. Minimum 1."
           },
           {
             "name": "orderby",
             "required": false,
             "in": "query",
-            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: timestamp.",
+            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: timestamp. Invalid, empty or duplicate sort fields return 400.",
             "schema": {
               "example": "+id",
               "type": "string"
@@ -2748,7 +2751,7 @@
             "name": "property",
             "required": false,
             "in": "query",
-            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\n\nAllowed fields:\n- id\n- name\n- accountName\n- accountType\n- expire\n- teamId\n- scopesCount\n- editable\n- uid\n- environmentType\n- authenticationType\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (case-insensitive regex match)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
+            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\nInvalid expressions or unsupported fields return 400. This is not a field-selection list.\n\nAllowed fields:\n- id\n- name\n- accountName\n- accountType\n- expire\n- teamId\n- scopesCount\n- editable\n- uid\n- environmentType\n- authenticationType\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (at most 256 UTF-16 code units; Mongo: JavaScript-compatible regex syntax; PostgreSQL: ILIKE contains-like matching)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
             "schema": {
               "example": [
                 "teamId==3849"
@@ -2763,7 +2766,7 @@
             "name": "start",
             "required": false,
             "in": "query",
-            "description": "Paging cursor. Must correspond to \"orderby\" field and used only when it is set.",
+            "description": "Opaque paging cursor: pass \"_page.next\" from the previous response unchanged, keeping the same \"orderby\". Omitted or empty values select the first page; invalid nonempty cursors return 400.",
             "schema": {
               "type": "string"
             }
@@ -2778,13 +2781,13 @@
               "maximum": 200,
               "default": 50
             },
-            "description": "Maximum number of items to return. Must be a positive integer. Range 1–200."
+            "description": "Maximum number of items to return. Supplied values must be positive integers or return 400. Values above 200 are capped; omitted or empty values default to 50. Minimum 1."
           },
           {
             "name": "orderby",
             "required": false,
             "in": "query",
-            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, name, accountName, expire.",
+            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, name, accountName, expire. Invalid, empty or duplicate sort fields return 400.",
             "schema": {
               "example": "+id",
               "type": "string"
@@ -3204,7 +3207,7 @@
             "name": "property",
             "required": false,
             "in": "query",
-            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\n\nAllowed fields:\n- id\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (case-insensitive regex match)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
+            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\nInvalid expressions or unsupported fields return 400. This is not a field-selection list.\n\nAllowed fields:\n- id\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (at most 256 UTF-16 code units; Mongo: JavaScript-compatible regex syntax; PostgreSQL: ILIKE contains-like matching)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
             "schema": {
               "example": [
                 "teamId==3849"
@@ -3219,7 +3222,7 @@
             "name": "start",
             "required": false,
             "in": "query",
-            "description": "Paging cursor. Must correspond to \"orderby\" field and used only when it is set.",
+            "description": "Opaque paging cursor: pass \"_page.next\" from the previous response unchanged, keeping the same \"orderby\". Omitted or empty values select the first page; invalid nonempty cursors return 400.",
             "schema": {
               "type": "string"
             }
@@ -3234,13 +3237,13 @@
               "maximum": 200,
               "default": 50
             },
-            "description": "Maximum number of items to return. Must be a positive integer. Range 1–200."
+            "description": "Maximum number of items to return. Supplied values must be positive integers or return 400. Values above 200 are capped; omitted or empty values default to 50. Minimum 1."
           },
           {
             "name": "orderby",
             "required": false,
             "in": "query",
-            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id.",
+            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id. Invalid, empty or duplicate sort fields return 400.",
             "schema": {
               "example": "+id",
               "type": "string"
@@ -3618,7 +3621,7 @@
             "name": "property",
             "required": false,
             "in": "query",
-            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\n\nAllowed fields:\n- id\n- name\n- typeName\n- teamId\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (case-insensitive regex match)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
+            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\nInvalid expressions or unsupported fields return 400. This is not a field-selection list.\n\nAllowed fields:\n- id\n- name\n- typeName\n- teamId\n- dataStructureId\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (at most 256 UTF-16 code units; Mongo: JavaScript-compatible regex syntax; PostgreSQL: ILIKE contains-like matching)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
             "schema": {
               "example": [
                 "teamId==3849"
@@ -3633,7 +3636,7 @@
             "name": "start",
             "required": false,
             "in": "query",
-            "description": "Paging cursor. Must correspond to \"orderby\" field and used only when it is set.",
+            "description": "Opaque paging cursor: pass \"_page.next\" from the previous response unchanged, keeping the same \"orderby\". Omitted or empty values select the first page; invalid nonempty cursors return 400.",
             "schema": {
               "type": "string"
             }
@@ -3648,13 +3651,13 @@
               "maximum": 200,
               "default": 50
             },
-            "description": "Maximum number of items to return. Must be a positive integer. Range 1–200."
+            "description": "Maximum number of items to return. Supplied values must be positive integers or return 400. Values above 200 are capped; omitted or empty values default to 50. Minimum 1."
           },
           {
             "name": "orderby",
             "required": false,
             "in": "query",
-            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, name.",
+            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, name. Invalid, empty or duplicate sort fields return 400.",
             "schema": {
               "example": "+id",
               "type": "string"
@@ -3777,6 +3780,139 @@
           }
         ],
         "summary": "List keys",
+        "tags": [
+          "Keys"
+        ]
+      }
+    },
+    "/api/v3/keys/dependents": {
+      "get": {
+        "description": "Reverse dependency lookup. Returns the keys (id, name) in the organization that use the given resource (`kind` + `id`) and that the caller can view. Only `kind=dataStructure` is supported; requires view access to the data structure. Returns an empty array when nothing depends on it.",
+        "operationId": "KeysV3Controller_getDependents_v3",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "query",
+            "description": "Only `dataStructure`.",
+            "schema": {
+              "enum": [
+                "dataStructure"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "query",
+            "description": "ID of the resource.",
+            "schema": {
+              "example": 42,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Keys that depend on the resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KeyDependentDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "BadRequest",
+                  "status": 400,
+                  "title": "Unsupported dependency kind",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "Unauthorized",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "Forbidden",
+                  "status": 403,
+                  "title": "User lacks access to the data structure",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "InternalServerError",
+                  "status": 500,
+                  "title": "Server error",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": [],
+            "Organization ID": [],
+            "API Key": [],
+            "Region": []
+          }
+        ],
+        "summary": "List keys that depend on a resource",
         "tags": [
           "Keys"
         ]
@@ -4290,7 +4426,7 @@
           }
         ],
         "requestBody": {
-          "required": true,
+          "required": false,
           "content": {
             "application/json": {
               "schema": {
@@ -4301,25 +4437,27 @@
         },
         "responses": {
           "201": {
-            "description": "Hook cloned successfully.",
+            "description": "Hook cloned successfully. If the post-write re-read fails, a minimal `{ id, name, url }` body is returned instead.",
+            "headers": {
+              "Location": {
+                "description": "Relative URL of the created hook (`/api/v3/hooks/{id}`), resolved against the request URL.",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "number",
-                      "example": 15499
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/HookV3Dto"
                     },
-                    "name": {
-                      "type": "string",
-                      "example": "My Hook (clone)"
-                    },
-                    "url": {
-                      "type": "string",
-                      "example": "https://hook.example.com/abc123"
+                    {
+                      "$ref": "#/components/schemas/CreatedHookV3SnapshotDto"
                     }
-                  }
+                  ]
                 }
               }
             }
@@ -4435,6 +4573,158 @@
       }
     },
     "/api/v3/hooks/{hookId}": {
+      "patch": {
+        "description": "Partially updates a hook. Send only the top-level fields to change; omitted top-level fields stay unchanged. Writable fields: `name`, `priority` (`Low`/`Medium`/`High`; requires the hook priority edit permission on the hook team, otherwise 403 with no write), `enabled`, `learning` and `data` (hook configuration, validated against the hook's editable parameters; use `connectionId` for the connection). `data` is not merged: it replaces all editable parameters, and editable parameters omitted from it are cleared, so send the full set (start from the GET `data`). All present fields are applied atomically with one activity event; a `learning`-only change is runtime state and emits no event. For Workfront Maestro/Planning hooks, `data` is re-attached through the provider first and is not rolled back if the rest of the write fails. `id`, `teamId`, `createdAt`, `updatedAt` and `creator` are server-owned and rejected with 400.",
+        "operationId": "HooksV3Controller_update_v3",
+        "parameters": [
+          {
+            "name": "hookId",
+            "required": true,
+            "in": "path",
+            "description": "Numeric ID of the hook to update.",
+            "schema": {
+              "example": 15473,
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateHookV3Dto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Hook updated. If the post-write re-read fails, a minimal `{ id, name, teamId, priority, enabled, learning, updatedAt }` body of the committed change is returned instead.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/HookV3Dto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UpdatedHookV3SnapshotDto"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "BadRequest",
+                  "status": 400,
+                  "title": "Invalid hook update",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "Unauthorized",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "Forbidden",
+                  "status": 403,
+                  "title": "Access denied",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "ResourceNotFound",
+                  "status": 404,
+                  "title": "Hook not found",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "InternalServerError",
+                  "status": 500,
+                  "title": "Server error",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": [],
+            "Organization ID": [],
+            "API Key": [],
+            "Region": []
+          }
+        ],
+        "summary": "Update a hook",
+        "tags": [
+          "Hooks"
+        ]
+      },
       "get": {
         "description": "Returns the full details of a single hook, including its configuration data and external references. Use this endpoint when you need the complete hook payload — for example, to inspect event subscription data or verify the hook URL before triggering events.",
         "operationId": "HooksV3Controller_get_v3",
@@ -4845,7 +5135,7 @@
             "name": "property",
             "required": false,
             "in": "query",
-            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\n\nAllowed fields:\n- id\n- name\n- teamId\n- udid\n- type\n- enabled\n- gone\n- typeName\n- scenarioId\n- priority\n- detached\n- automationType\n- automationId\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (case-insensitive regex match)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
+            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\nInvalid expressions or unsupported fields return 400. This is not a field-selection list.\n\nAllowed fields:\n- id\n- name\n- teamId\n- udid\n- type\n- queueCount\n- enabled\n- gone\n- typeName\n- scenarioId\n- priority\n- detached\n- automationType\n- automationId\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (at most 256 UTF-16 code units; Mongo: JavaScript-compatible regex syntax; PostgreSQL: ILIKE contains-like matching)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
             "schema": {
               "example": [
                 "teamId==3849"
@@ -4860,7 +5150,7 @@
             "name": "start",
             "required": false,
             "in": "query",
-            "description": "Paging cursor. Must correspond to \"orderby\" field and used only when it is set.",
+            "description": "Opaque paging cursor: pass \"_page.next\" from the previous response unchanged, keeping the same \"orderby\". Omitted or empty values select the first page; invalid nonempty cursors return 400.",
             "schema": {
               "type": "string"
             }
@@ -4875,13 +5165,13 @@
               "maximum": 200,
               "default": 50
             },
-            "description": "Maximum number of items to return. Must be a positive integer. Range 1–200."
+            "description": "Maximum number of items to return. Supplied values must be positive integers or return 400. Values above 200 are capped; omitted or empty values default to 50. Minimum 1."
           },
           {
             "name": "orderby",
             "required": false,
             "in": "query",
-            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, name, teamId, udid, type, priority.",
+            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, name, teamId, udid, type, queueCount, priority. Invalid, empty or duplicate sort fields return 400.",
             "schema": {
               "example": "+id",
               "type": "string"
@@ -5028,7 +5318,7 @@
             "name": "property",
             "required": false,
             "in": "query",
-            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\n\nAllowed fields:\n- id\n- size\n- createdAt\n- processing\n- processingStartedAt\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (case-insensitive regex match)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
+            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\nInvalid expressions or unsupported fields return 400. This is not a field-selection list.\n\nAllowed fields:\n- id\n- size\n- createdAt\n- processing\n- processingStartedAt\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (at most 256 UTF-16 code units; Mongo: JavaScript-compatible regex syntax; PostgreSQL: ILIKE contains-like matching)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
             "schema": {
               "example": [
                 "teamId==3849"
@@ -5043,7 +5333,7 @@
             "name": "start",
             "required": false,
             "in": "query",
-            "description": "Paging cursor. Must correspond to \"orderby\" field and used only when it is set.",
+            "description": "Opaque paging cursor: pass \"_page.next\" from the previous response unchanged, keeping the same \"orderby\". Omitted or empty values select the first page; invalid nonempty cursors return 400.",
             "schema": {
               "type": "string"
             }
@@ -5058,13 +5348,13 @@
               "maximum": 200,
               "default": 50
             },
-            "description": "Maximum number of items to return. Must be a positive integer. Range 1–200."
+            "description": "Maximum number of items to return. Supplied values must be positive integers or return 400. Values above 200 are capped; omitted or empty values default to 50. Minimum 1."
           },
           {
             "name": "orderby",
             "required": false,
             "in": "query",
-            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, size, createdAt, processingStartedAt.",
+            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, size, createdAt, processingStartedAt. Invalid, empty or duplicate sort fields return 400.",
             "schema": {
               "example": "+id",
               "type": "string"
@@ -6799,7 +7089,7 @@
     },
     "/api/v3/logs": {
       "get": {
-        "description": "Lists executions you can access within the organization. Provide one resource identifier to limit results to that resource, or omit all identifiers to list organization executions of one kind: scenario executions by default, or incomplete executions with `property=kind==dlq`. Use `property=status==3` to return only failed executions. Organization-wide listing sorts by `timestamp` only and filters on `id`, `kind`, `teamId`, `status`, `timestamp`, `deactivated`, `type`, `trigger`, `errorCode`, and `errorMessage`; other sorts and filters require a resource identifier. Use `limit` and `start` to paginate results.",
+        "description": "Lists executions you can access within the organization. Provide one resource identifier to limit results to that resource, or omit all identifiers to list organization executions of one kind: scenario executions by default, or incomplete executions with `property=kind==dlq`. Use `property=status==3` to return only failed executions. Organization-wide listing sorts by `timestamp` only and filters on `id`, `kind`, `kindId`, `teamId`, `status`, `timestamp`, `deactivated`, `type`, `errorCode`, and `errorMessage`; other sorts and filters require a resource identifier. Use `kindId==87,91` or `kindId!=87` (`==` and `!=` only) to select scenarios organization-wide; it cannot be combined with `scenarioId` or `dlqId`. Use `limit` and `start` to paginate results.",
         "operationId": "PublicLogController_getExecutions[1]_v3",
         "parameters": [
           {
@@ -6834,7 +7124,7 @@
             "name": "property",
             "required": false,
             "in": "query",
-            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\n\nAllowed fields:\n- id\n- type\n- kind\n- teamId\n- status\n- trigger\n- timestamp\n- duration\n- bundles\n- operations\n- transfer\n- errorCode\n- errorMessage\n- deactivated\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (case-insensitive regex match)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n\nMultiple values (status, kind, teamId, type, trigger, errorCode):\n- status==2,3     → matches any listed value\n- status!=2,3     → matches none of the listed values\n- at most 10 comma-separated values, with == or != only\n- organization-wide listing accepts a single kind\n\nError message:\n- errorMessage~timeout → error message contains \"timeout\" (case-insensitive, literal text, no regex)\n```",
+            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\nInvalid expressions or unsupported fields return 400. This is not a field-selection list.\n\nAllowed fields:\n- id\n- type (multi-value)\n- kind (multi-value)\n- kindId (multi-value)\n- teamId (multi-value)\n- status (multi-value)\n- timestamp\n- duration\n- bundles\n- operations\n- transfer\n- errorCode (multi-value)\n- errorMessage\n- deactivated\n\nFields marked \"multi-value\" accept comma-separated values with == and !=.\nExample: property=type==123,456\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (at most 256 UTF-16 code units; Mongo: JavaScript-compatible regex syntax; PostgreSQL: ILIKE contains-like matching)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n\nMultiple values (status, kind, kindId, teamId, type, errorCode):\n- status==2,3     → matches any listed value\n- status!=2,3     → matches none of the listed values\n- at most 10 comma-separated values, with == or != only\n- organization-wide listing accepts a single kind\n\nScenarios:\n- kindId==87,91   → only these scenarios; kindId!=87 → all but 87\n- kindId accepts only == and != (a single value or a list); ~, >, >=, < and <= are rejected\n- organization-wide only: rejected together with scenarioId or dlqId, which already select one resource\n\nError message:\n- errorMessage~timeout → error message contains \"timeout\" (case-insensitive, literal text, no regex)\n```",
             "schema": {
               "example": [
                 "teamId==3849"
@@ -6864,7 +7154,7 @@
               "maximum": 200,
               "default": 50
             },
-            "description": "Maximum number of items to return. Must be a positive integer. Range 1–200."
+            "description": "Maximum number of items to return. Supplied values must be positive integers or return 400. Values above 200 are capped; omitted or empty values default to 50. Minimum 1."
           },
           {
             "name": "orderby",
@@ -7523,6 +7813,130 @@
       }
     },
     "/api/v3/data-structures": {
+      "post": {
+        "description": "Creates a data structure in a team in the caller organization. Requires permission to add data structures to that team. Only name, teamId, spec, and strict are accepted; strict defaults to false.",
+        "operationId": "DataStructuresControllerV3_create_v3",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDataStructureV3Dto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Data structure created successfully.",
+            "headers": {
+              "Location": {
+                "description": "URL of the created data structure.",
+                "schema": {
+                  "type": "string",
+                  "example": "/api/v3/data-structures/456"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataStructureResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "BadRequest",
+                  "status": 400,
+                  "title": "Invalid create request",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "Unauthorized",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "Forbidden",
+                  "status": 403,
+                  "title": "Not allowed to add data structures to the target team",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "InternalServerError",
+                  "status": 500,
+                  "title": "Failed to create data structure.",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": [],
+            "Organization ID": [],
+            "API Key": [],
+            "Region": []
+          }
+        ],
+        "summary": "Create a data structure",
+        "tags": [
+          "Data Structures"
+        ]
+      },
       "get": {
         "description": "Returns a cursor-paginated, filterable list of data structures scoped to the org. Supply ?property=teamId==X to restrict to one team.",
         "operationId": "DataStructuresControllerV3_search_v3",
@@ -7531,7 +7945,7 @@
             "name": "property",
             "required": false,
             "in": "query",
-            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\n\nAllowed fields:\n- id\n- name\n- strict\n- teamId\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (case-insensitive regex match)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
+            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\nInvalid expressions or unsupported fields return 400. This is not a field-selection list.\n\nAllowed fields:\n- id\n- name\n- strict\n- teamId (multi-value)\n\nFields marked \"multi-value\" accept comma-separated values with == and !=.\nExample: property=teamId==123,456\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (at most 256 UTF-16 code units; Mongo: JavaScript-compatible regex syntax; PostgreSQL: ILIKE contains-like matching)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
             "schema": {
               "example": [
                 "teamId==3849"
@@ -7546,7 +7960,7 @@
             "name": "start",
             "required": false,
             "in": "query",
-            "description": "Paging cursor. Must correspond to \"orderby\" field and used only when it is set.",
+            "description": "Opaque paging cursor: pass \"_page.next\" from the previous response unchanged, keeping the same \"orderby\". Omitted or empty values select the first page; invalid nonempty cursors return 400.",
             "schema": {
               "type": "string"
             }
@@ -7561,13 +7975,13 @@
               "maximum": 200,
               "default": 50
             },
-            "description": "Maximum number of items to return. Must be a positive integer. Range 1–200."
+            "description": "Maximum number of items to return. Supplied values must be positive integers or return 400. Values above 200 are capped; omitted or empty values default to 50. Minimum 1."
           },
           {
             "name": "orderby",
             "required": false,
             "in": "query",
-            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, name.",
+            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, name. Invalid, empty or duplicate sort fields return 400.",
             "schema": {
               "example": "+id",
               "type": "string"
@@ -7696,6 +8110,150 @@
       }
     },
     "/api/v3/data-structures/{id}": {
+      "patch": {
+        "description": "Partially updates name, spec, or strict. Omitted fields are unchanged; spec replaces the entire array. Null, an empty body, and unknown fields (including teamId) are rejected. Returns the full resource. An unchanged assignment succeeds without an activity event.\n\nBefore changing spec or strict, clients should fetch both:\n- GET /api/v3/data-stores/dependents?kind=dataStructure&id={id}\n- GET /api/v3/scenarios/dependents?kind=dataStructure&id={id}\n\nWarn about any referenced data stores or scenarios and allow the user to proceed. These checks are advisory, not a server-enforced prerequisite. Rename-only edits need no warning. Existing records are not migrated and scenarios are not rewritten. Concurrent assignments to the same field use last-writer-wins.",
+        "operationId": "DataStructuresControllerV3_update_v3",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Data structure ID",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDataStructureV3Dto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Data structure updated successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataStructureResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "BadRequest",
+                  "status": 400,
+                  "title": "Invalid update request or data structure ID",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "Unauthorized",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "Forbidden",
+                  "status": 403,
+                  "title": "Not allowed to edit the data structure",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "ResourceNotFound",
+                  "status": 404,
+                  "title": "Data structure not found",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "InternalServerError",
+                  "status": 500,
+                  "title": "Failed to update data structure.",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": [],
+            "Organization ID": [],
+            "API Key": [],
+            "Region": []
+          }
+        ],
+        "summary": "Update a data structure",
+        "tags": [
+          "Data Structures"
+        ]
+      },
       "get": {
         "description": "Retrieves a single data structure by its ID, scoped to the caller's organization.",
         "operationId": "DataStructuresControllerV3_findOne_v3",
@@ -7832,7 +8390,7 @@
         ]
       },
       "delete": {
-        "description": "Force delete of a data structure.\n\n**Hard block**\n- Data stores: rejected with `409` while a data store still uses it. Look them up via `GET /api/v3/data-stores/dependents?kind=dataStructure&id={id}` and remove or repoint them first.\n\n**Soft block**\n- Scenarios: deletion proceeds even if scenarios reference it. Check them beforehand via `GET /api/v3/scenarios/dependents?kind=dataStructure&id={id}` and warn client-side if needed.",
+        "description": "Force delete of a data structure.\n\n**Hard block**\n- Data stores: rejected with `409` while a data store still uses it. Look them up via `GET /api/v3/data-stores/dependents?kind=dataStructure&id={id}` and remove or repoint them first.\n- Keys: rejected with `409` while a `general` key is still bound to it. Look them up via `GET /api/v3/keys/dependents?kind=dataStructure&id={id}` and delete or rebind them first.\n\nThe `409` report lists the blocking resources in `datastores` and `keys`.\n\n**Soft block**\n- Scenarios: deletion proceeds even if scenarios reference it. Check them beforehand via `GET /api/v3/scenarios/dependents?kind=dataStructure&id={id}` and warn client-side if needed.",
         "operationId": "DataStructuresControllerV3_delete_v3",
         "parameters": [
           {
@@ -7944,7 +8502,7 @@
                 "example": {
                   "type": "ResourceConflict",
                   "status": 409,
-                  "title": "Data structure is used by data stores and cannot be deleted.",
+                  "title": "Data structure is used by data stores and keys and cannot be deleted.",
                   "report": {
                     "request-id": "abc-123-def-456",
                     "x-organization-id": "2332",
@@ -7956,6 +8514,12 @@
                       {
                         "id": 502,
                         "name": "Order archive"
+                      }
+                    ],
+                    "keys": [
+                      {
+                        "id": 601,
+                        "name": "Partner credentials"
                       }
                     ]
                   }
@@ -8163,7 +8727,8 @@
             "in": "header",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "example": "12989"
             }
           }
         ],
@@ -8437,7 +9002,8 @@
             "in": "header",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "example": "12989"
             }
           }
         ],
@@ -8571,7 +9137,7 @@
             "name": "property",
             "required": false,
             "in": "query",
-            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\n\nAllowed fields:\n- id (multi-value)\n- name\n- email\n- lastLogin\n- teamId\n\nFields marked \"multi-value\" accept comma-separated values with == and !=.\nExample: property=id==123,456\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (case-insensitive regex match)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
+            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\nInvalid expressions or unsupported fields return 400. This is not a field-selection list.\n\nAllowed fields:\n- id (multi-value)\n- name\n- email\n- lastLogin\n- teamId\n\nFields marked \"multi-value\" accept comma-separated values with == and !=.\nExample: property=id==123,456\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (at most 256 UTF-16 code units; Mongo: JavaScript-compatible regex syntax; PostgreSQL: ILIKE contains-like matching)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
             "schema": {
               "example": [
                 "teamId==3849"
@@ -8586,7 +9152,7 @@
             "name": "start",
             "required": false,
             "in": "query",
-            "description": "Paging cursor. Must correspond to \"orderby\" field and used only when it is set.",
+            "description": "Opaque paging cursor: pass \"_page.next\" from the previous response unchanged, keeping the same \"orderby\". Omitted or empty values select the first page; invalid nonempty cursors return 400.",
             "schema": {
               "type": "string"
             }
@@ -8601,13 +9167,13 @@
               "maximum": 200,
               "default": 50
             },
-            "description": "Maximum number of items to return. Must be a positive integer. Range 1–200."
+            "description": "Maximum number of items to return. Supplied values must be positive integers or return 400. Values above 200 are capped; omitted or empty values default to 50. Minimum 1."
           },
           {
             "name": "orderby",
             "required": false,
             "in": "query",
-            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, name, email, lastLogin.",
+            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, name, email, lastLogin. Invalid, empty or duplicate sort fields return 400.",
             "schema": {
               "example": "+id",
               "type": "string"
@@ -8618,7 +9184,8 @@
             "in": "header",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "example": "12989"
             }
           }
         ],
@@ -8726,7 +9293,7 @@
     },
     "/api/v3/teams": {
       "get": {
-        "description": "Returns the teams of the organization named by `x-organization-id` that the caller can view, with search, sort and cursor pagination.",
+        "description": "Returns the teams of the organization named by `x-organization-id` that the caller has team view permission on (system admins see all of them), with search, sort and cursor pagination.",
         "operationId": "TeamV3Controller_listTeams_v3",
         "parameters": [
           {
@@ -8734,14 +9301,15 @@
             "in": "header",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "example": "12989"
             }
           },
           {
             "name": "property",
             "required": false,
             "in": "query",
-            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\n\nAllowed fields:\n- id\n- name\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (case-insensitive regex match)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
+            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\nInvalid expressions or unsupported fields return 400. This is not a field-selection list.\n\nAllowed fields:\n- id\n- name\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (at most 256 UTF-16 code units; Mongo: JavaScript-compatible regex syntax; PostgreSQL: ILIKE contains-like matching)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
             "schema": {
               "example": [
                 "teamId==3849"
@@ -8756,7 +9324,7 @@
             "name": "start",
             "required": false,
             "in": "query",
-            "description": "Paging cursor. Must correspond to \"orderby\" field and used only when it is set.",
+            "description": "Opaque paging cursor: pass \"_page.next\" from the previous response unchanged, keeping the same \"orderby\". Omitted or empty values select the first page; invalid nonempty cursors return 400.",
             "schema": {
               "type": "string"
             }
@@ -8771,13 +9339,13 @@
               "maximum": 200,
               "default": 50
             },
-            "description": "Maximum number of items to return. Must be a positive integer. Range 1–200."
+            "description": "Maximum number of items to return. Supplied values must be positive integers or return 400. Values above 200 are capped; omitted or empty values default to 50. Minimum 1."
           },
           {
             "name": "orderby",
             "required": false,
             "in": "query",
-            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, name.",
+            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, name. Invalid, empty or duplicate sort fields return 400.",
             "schema": {
               "example": "+id",
               "type": "string"
@@ -8896,7 +9464,8 @@
             "in": "header",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "example": "12989"
             }
           },
           {
@@ -9039,7 +9608,8 @@
             "in": "header",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "example": "12989"
             }
           },
           {
@@ -9177,14 +9747,15 @@
             "in": "header",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "example": "12989"
             }
           },
           {
             "name": "property",
             "required": false,
             "in": "query",
-            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\n\nAllowed fields:\n- id\n- name\n- externalId\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (case-insensitive regex match)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
+            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\nInvalid expressions or unsupported fields return 400. This is not a field-selection list.\n\nAllowed fields:\n- id\n- name\n- externalId\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (at most 256 UTF-16 code units; Mongo: JavaScript-compatible regex syntax; PostgreSQL: ILIKE contains-like matching)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
             "schema": {
               "example": [
                 "teamId==3849"
@@ -9199,7 +9770,7 @@
             "name": "start",
             "required": false,
             "in": "query",
-            "description": "Paging cursor. Must correspond to \"orderby\" field and used only when it is set.",
+            "description": "Opaque paging cursor: pass \"_page.next\" from the previous response unchanged, keeping the same \"orderby\". Omitted or empty values select the first page; invalid nonempty cursors return 400.",
             "schema": {
               "type": "string"
             }
@@ -9214,13 +9785,13 @@
               "maximum": 200,
               "default": 50
             },
-            "description": "Maximum number of items to return. Must be a positive integer. Range 1–200."
+            "description": "Maximum number of items to return. Supplied values must be positive integers or return 400. Values above 200 are capped; omitted or empty values default to 50. Minimum 1."
           },
           {
             "name": "orderby",
             "required": false,
             "in": "query",
-            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, name.",
+            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, name. Invalid, empty or duplicate sort fields return 400.",
             "schema": {
               "example": "+id",
               "type": "string"
@@ -9339,7 +9910,8 @@
             "in": "header",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "example": "12989"
             }
           }
         ],
@@ -9490,7 +10062,7 @@
             "name": "property",
             "required": false,
             "in": "query",
-            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\n\nAllowed fields:\n- id\n- teamId\n- created\n- size\n- resolved\n- retry\n- attempts\n- executionId\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (case-insensitive regex match)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
+            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\nInvalid expressions or unsupported fields return 400. This is not a field-selection list.\n\nAllowed fields:\n- id\n- teamId\n- created\n- size\n- resolved\n- retry\n- attempts\n- executionId\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (at most 256 UTF-16 code units; Mongo: JavaScript-compatible regex syntax; PostgreSQL: ILIKE contains-like matching)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
             "schema": {
               "example": [
                 "teamId==3849"
@@ -9505,7 +10077,7 @@
             "name": "start",
             "required": false,
             "in": "query",
-            "description": "Paging cursor. Must correspond to \"orderby\" field and used only when it is set.",
+            "description": "Opaque paging cursor: pass \"_page.next\" from the previous response unchanged, keeping the same \"orderby\". Omitted or empty values select the first page; invalid nonempty cursors return 400.",
             "schema": {
               "type": "string"
             }
@@ -9520,13 +10092,13 @@
               "maximum": 200,
               "default": 50
             },
-            "description": "Maximum number of items to return. Must be a positive integer. Range 1–200."
+            "description": "Maximum number of items to return. Supplied values must be positive integers or return 400. Values above 200 are capped; omitted or empty values default to 50. Minimum 1."
           },
           {
             "name": "orderby",
             "required": false,
             "in": "query",
-            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: created.",
+            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: created. Invalid, empty or duplicate sort fields return 400.",
             "schema": {
               "example": "+id",
               "type": "string"
@@ -10871,6 +11443,12 @@
             "example": "2026-03-05T15:20:00.000Z",
             "format": "date-time"
           },
+          "createdAt": {
+            "type": "string",
+            "description": "ISO 8601 timestamp when the scenario was created.",
+            "example": "2026-01-14T07:54:24.295Z",
+            "format": "date-time"
+          },
           "scheduling": {
             "type": "object",
             "description": "Schedule definition when the scenario is triggered on a timer (shape depends on scheduler settings).",
@@ -11191,13 +11769,13 @@
           },
           "start": {
             "type": "string",
-            "description": "Cursor value of the first item in the current page",
-            "example": "123"
+            "description": "Opaque cursor the current page was requested with (absent on the first page)",
+            "example": "c1.W1sibiIsMTIzXV0"
           },
           "next": {
             "type": "string",
-            "description": "Cursor value for retrieving the next page",
-            "example": "124"
+            "description": "Opaque cursor for the next page, built from the last item of this page (absent on the last page). Pass it back unchanged as `start`.",
+            "example": "c1.W1sibiIsN10sWyJuIiw0XV0"
           },
           "property": {
             "description": "Applied `property` filter expression(s) from the request",
@@ -11236,7 +11814,7 @@
           "next": {
             "type": "string",
             "description": "URL to the next page of results",
-            "example": "/v3/{{resource}}?orderby=+id&start=123&property=teamId==304"
+            "example": "/v3/{{resource}}?orderby=-teamId&start=c1.W1sibiIsN10sWyJuIiw0XV0&limit=100&property=teamId==304"
           },
           "page": {
             "type": "string",
@@ -11315,6 +11893,12 @@
             "type": "string",
             "description": "ISO 8601 timestamp of the last modification to the scenario.",
             "example": "2026-03-05T15:20:00.000Z",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "ISO 8601 timestamp when the scenario was created.",
+            "example": "2026-01-14T07:54:24.295Z",
             "format": "date-time"
           },
           "scheduling": {
@@ -12312,14 +12896,23 @@
             "description": "Unique message identifier",
             "example": "5833b3d8-1215-4dc0-aa51-423a1993f7d1"
           },
+          "actorType": {
+            "type": "string",
+            "description": "Who triggered the activity: \"user\" or \"system\"",
+            "enum": [
+              "user",
+              "system"
+            ],
+            "example": "user"
+          },
           "userId": {
             "type": "number",
-            "description": "User ID who triggered the activity",
+            "description": "User ID who triggered the activity (absent for system events)",
             "example": 2555
           },
           "userName": {
             "type": "string",
-            "description": "User display name",
+            "description": "User display name (absent for system events)",
             "example": "John Snow"
           },
           "teamId": {
@@ -12379,7 +12972,8 @@
               "transferred ownership",
               "changed organization role",
               "changed team role",
-              "restored"
+              "restored",
+              "paused"
             ],
             "example": "updated"
           },
@@ -12392,9 +12986,7 @@
         "required": [
           "timestamp",
           "messageId",
-          "userId",
-          "userName",
-          "teamName",
+          "actorType",
           "orgId",
           "entity",
           "action",
@@ -13031,7 +13623,8 @@
           "basickeyauth",
           "clientcertauth",
           "eet",
-          "fcm"
+          "fcm",
+          "general"
         ],
         "description": "Key type identifier"
       },
@@ -13066,13 +13659,20 @@
             "type": "string",
             "description": "UI theme",
             "example": "default"
+          },
+          "dataStructureId": {
+            "type": "number",
+            "description": "Data structure the key parameters are validated against. Set only on `general` keys; null for other key types (and for a general key whose data structure was deleted).",
+            "example": 42,
+            "nullable": true
           }
         },
         "required": [
           "id",
           "name",
           "typeName",
-          "teamId"
+          "teamId",
+          "dataStructureId"
         ]
       },
       "KeysListV3ResponseDto": {
@@ -13108,6 +13708,25 @@
           "items"
         ]
       },
+      "KeyDependentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "Key ID",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "description": "Key name",
+            "example": "My general key"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
       "HookDependentDto": {
         "type": "object",
         "properties": {
@@ -13127,51 +13746,26 @@
           "name"
         ]
       },
-      "HookReplacementV3Dto": {
+      "HookCreatorV3Dto": {
         "type": "object",
         "properties": {
-          "kind": {
-            "type": "string",
-            "description": "Which reference on the cloned hook to re-point.",
-            "enum": [
-              "dataStructure",
-              "connection",
-              "key"
-            ],
-            "example": "connection"
-          },
-          "targetId": {
+          "id": {
             "type": "number",
-            "description": "Id of the target resource to point the clone at (a connection id for `connection`, a data structure id for `dataStructure`, a key id for `key`). The caller's permission on this target -- and that it belongs to the clone's team -- is checked before the clone is created.",
-            "example": "456"
+            "description": "Fusion user id of the creator.",
+            "example": 42,
+            "nullable": true
+          },
+          "imsId": {
+            "type": "string",
+            "description": "IMS user id of the creator, when created by an IMS user.",
+            "example": "ABC123@AdobeID",
+            "nullable": true
           }
         },
         "required": [
-          "kind",
-          "targetId"
+          "id",
+          "imsId"
         ]
-      },
-      "CloneHookV3Dto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "Name for the cloned hook. Defaults to `\"{source name} (clone)\"` when omitted.",
-            "example": "My Hook (clone)"
-          },
-          "teamId": {
-            "type": "number",
-            "description": "Target team for the clone. Defaults to the source hook's team when omitted; the caller must have permission to add hooks to the resolved team.",
-            "example": 12685
-          },
-          "replacements": {
-            "description": "Reference replacements to apply to the clone. Only the reference kinds the source hook type actually uses are accepted.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/HookReplacementV3Dto"
-            }
-          }
-        }
       },
       "HookV3Dto": {
         "type": "object",
@@ -13276,6 +13870,28 @@
             "type": "object",
             "description": "Owner binding for this hook, projected from users.company_device.automation. Agent shape: {type:'agent', id, triggerId, versionId}. Scenario shape: {type:'scenario', id}. Null when the hook is not bound. The wire shape never includes the legacy automation.agentId — consumers always read automation.id.",
             "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When the hook was created (ISO-8601).",
+            "example": "2024-05-01T12:00:00.000Z",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When the hook configuration was last changed (ISO-8601). Null for hooks not changed since this field was introduced.",
+            "example": "2024-05-02T08:30:00.000Z",
+            "nullable": true
+          },
+          "creator": {
+            "description": "User who created the hook. Null for hooks created before this field was introduced.",
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HookCreatorV3Dto"
+              }
+            ]
           }
         },
         "required": [
@@ -13293,8 +13909,167 @@
           "typeName",
           "data",
           "priority",
-          "detached"
+          "detached",
+          "createdAt",
+          "updatedAt",
+          "creator"
         ]
+      },
+      "CreatedHookV3SnapshotDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 15473
+          },
+          "name": {
+            "type": "string",
+            "example": "My Hook"
+          },
+          "url": {
+            "type": "string",
+            "example": "https://hook.app.adobe.com/abc123"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "HookReplacementV3Dto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "Which reference on the cloned hook to re-point.",
+            "enum": [
+              "dataStructure",
+              "connection",
+              "key"
+            ],
+            "example": "connection"
+          },
+          "targetId": {
+            "type": "number",
+            "description": "Id of the target resource to point the clone at (a connection id for `connection`, a data structure id for `dataStructure`, a key id for `key`). The caller's permission on this target -- and that it belongs to the clone's team -- is checked before the clone is created.",
+            "example": "456"
+          }
+        },
+        "required": [
+          "kind",
+          "targetId"
+        ]
+      },
+      "CloneHookV3Dto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name for the cloned hook. Defaults to `\"{source name} (clone)\"` when omitted.",
+            "example": "My Hook (clone)"
+          },
+          "teamId": {
+            "type": "number",
+            "description": "Target team for the clone. Defaults to the source hook's team when omitted; the caller must have permission to add hooks to the resolved team.",
+            "example": 12685
+          },
+          "replacements": {
+            "description": "Reference replacements to apply to the clone. Only the reference kinds the source hook type actually uses are accepted.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HookReplacementV3Dto"
+            }
+          }
+        }
+      },
+      "UpdatedHookV3SnapshotDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 15473
+          },
+          "name": {
+            "type": "string",
+            "example": "My Hook"
+          },
+          "teamId": {
+            "type": "number",
+            "example": 42
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "Low",
+              "Medium",
+              "High"
+            ],
+            "example": "Medium"
+          },
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          },
+          "learning": {
+            "type": "boolean",
+            "example": false
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "example": "2025-01-02T03:04:05.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "teamId",
+          "priority",
+          "enabled",
+          "learning",
+          "updatedAt"
+        ]
+      },
+      "UpdateHookV3Dto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "New name for the hook.",
+            "maxLength": 128,
+            "example": "My Hook"
+          },
+          "priority": {
+            "type": "string",
+            "description": "Processing priority. Requires the hook priority edit permission on the hook team.",
+            "enum": [
+              "Low",
+              "Medium",
+              "High"
+            ],
+            "example": "High"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Enable (`true`) or disable (`false`) the hook.",
+            "example": true
+          },
+          "data": {
+            "type": "object",
+            "description": "Hook configuration (same shape as the GET `data`, with `connectionId`). Validated against the hook's editable parameters. Not merged: it replaces all editable parameters, so editable parameters that are omitted are cleared (send the full set, starting from the GET `data`); non-editable stored values are kept. Workfront Maestro/Planning hooks are re-attached through the provider before the other fields are written, so a later failure does not undo the data change.",
+            "additionalProperties": true,
+            "example": {
+              "connectionId": 123,
+              "maxResults": 10
+            }
+          },
+          "learning": {
+            "type": "boolean",
+            "description": "Start (`true`) or stop (`false`) learning mode, where the hook captures payloads to infer its data structure. Runtime state: a learning-only change emits no activity event and does not bump `updatedAt`.",
+            "example": true
+          }
+        }
       },
       "HookDependencyItemDto": {
         "type": "object",
@@ -13449,6 +14224,28 @@
             "type": "object",
             "description": "Owner binding for this hook, projected from users.company_device.automation. Agent shape: {type:'agent', id, triggerId, versionId}. Scenario shape: {type:'scenario', id}. Null when the hook is not bound. The wire shape never includes the legacy automation.agentId — consumers always read automation.id.",
             "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When the hook was created (ISO-8601).",
+            "example": "2024-05-01T12:00:00.000Z",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When the hook configuration was last changed (ISO-8601). Null for hooks not changed since this field was introduced.",
+            "example": "2024-05-02T08:30:00.000Z",
+            "nullable": true
+          },
+          "creator": {
+            "description": "User who created the hook. Null for hooks created before this field was introduced.",
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HookCreatorV3Dto"
+              }
+            ]
           }
         },
         "required": [
@@ -13466,7 +14263,10 @@
           "typeName",
           "data",
           "priority",
-          "detached"
+          "detached",
+          "createdAt",
+          "updatedAt",
+          "creator"
         ]
       },
       "GetHooksListResponseDto": {
@@ -13719,6 +14519,73 @@
           }
         }
       },
+      "DataStores_PageMetadataDto": {
+        "type": "object",
+        "properties": {
+          "orderby": {
+            "type": "string",
+            "description": "Sort order expression",
+            "example": "+id"
+          },
+          "start": {
+            "type": "string",
+            "description": "Cursor value of the first item in the current page",
+            "example": "123"
+          },
+          "next": {
+            "type": "string",
+            "description": "Cursor value for retrieving the next page",
+            "example": "124"
+          },
+          "property": {
+            "description": "Applied `property` filter expression(s) from the request",
+            "example": [
+              "teamId==304"
+            ],
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "type": {
+            "type": "string",
+            "description": "Resource type filter"
+          },
+          "count": {
+            "type": "number",
+            "description": "Number of items in the current page",
+            "example": 100
+          }
+        },
+        "required": [
+          "count"
+        ]
+      },
+      "DataStores_PageLinksDto": {
+        "type": "object",
+        "properties": {
+          "next": {
+            "type": "string",
+            "description": "URL to the next page of results",
+            "example": "/v3/{{resource}}?orderby=+id&start=123&property=teamId==304"
+          },
+          "page": {
+            "type": "string",
+            "description": "URI template for pagination",
+            "example": "/v3/{{resource}}{?orderby,start,limit,property,type}"
+          }
+        },
+        "required": [
+          "page"
+        ]
+      },
       "DataStoreListItemResponseV3Dto": {
         "type": "object",
         "properties": {
@@ -13782,7 +14649,7 @@
             "description": "Pagination metadata",
             "allOf": [
               {
-                "$ref": "#/components/schemas/PageMetadataDto"
+                "$ref": "#/components/schemas/DataStores_PageMetadataDto"
               }
             ]
           },
@@ -13790,7 +14657,7 @@
             "description": "Pagination links",
             "allOf": [
               {
-                "$ref": "#/components/schemas/PageLinksDto"
+                "$ref": "#/components/schemas/DataStores_PageLinksDto"
               }
             ]
           },
@@ -13852,7 +14719,7 @@
             "description": "Pagination metadata",
             "allOf": [
               {
-                "$ref": "#/components/schemas/PageMetadataDto"
+                "$ref": "#/components/schemas/DataStores_PageMetadataDto"
               }
             ]
           },
@@ -13860,7 +14727,7 @@
             "description": "Pagination links",
             "allOf": [
               {
-                "$ref": "#/components/schemas/PageLinksDto"
+                "$ref": "#/components/schemas/DataStores_PageLinksDto"
               }
             ]
           },
@@ -14008,7 +14875,7 @@
           },
           "kindId": {
             "type": "string",
-            "description": "Identifier of the parent entity referenced by `kind` (the scenario, agent, or DLQ id). Represented as a string.",
+            "description": "Identifier of the parent entity referenced by `kind` (the scenario, agent, or DLQ id). Represented as a string. Filterable organization-wide by a comma-separated list, e.g. `kindId==87,91` or `kindId!=87`, with `==` and `!=` only; not allowed together with a resource identifier (`scenarioId`, `dlqId`).",
             "example": "87"
           },
           "teamId": {
@@ -14036,18 +14903,6 @@
               3
             ],
             "example": 1
-          },
-          "trigger": {
-            "type": "string",
-            "description": "Trigger type that initiated this execution: `webhook` (incoming HTTP trigger), `chat` (agent chat), `a2a` (agent-to-agent), `mcp` (MCP tool call), `scheduled` (time-based). Filterable, e.g. `trigger==webhook,mcp`.",
-            "enum": [
-              "webhook",
-              "chat",
-              "a2a",
-              "mcp",
-              "scheduled"
-            ],
-            "example": "webhook"
           },
           "timestamp": {
             "format": "date-time",
@@ -14152,7 +15007,6 @@
           "organizationId",
           "authorId",
           "status",
-          "trigger",
           "timestamp",
           "duration",
           "verifier",
@@ -14481,69 +15335,160 @@
           "items"
         ]
       },
-      "DataStructureBaseDto": {
+      "DataStructureWriteSpecType": {
+        "type": "string",
+        "enum": [
+          "array",
+          "collection",
+          "date",
+          "text",
+          "number",
+          "boolean",
+          "buffer"
+        ],
+        "description": "Field type supported by public data-structure writes."
+      },
+      "DataStructureWriteSpecDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "Field label",
+            "example": "Full Name",
+            "nullable": true
+          },
+          "required": {
+            "type": "boolean",
+            "description": "Whether the field is required",
+            "example": true
+          },
+          "default": {
+            "description": "Text defaults must be strings; empty strings are saved as null. Number defaults must be finite numbers and boolean defaults booleans. Date defaults are preserved as supplied on POST; PATCH rejects the date default property, including null. Other types reject non-null defaults.",
+            "example": "Unknown",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "object",
+                "additionalProperties": true
+              },
+              {
+                "type": "array",
+                "items": {}
+              }
+            ],
+            "nullable": true
+          },
+          "sequence": {
+            "type": "boolean",
+            "description": "Sequence flag for collections",
+            "example": true
+          },
+          "multiline": {
+            "type": "boolean",
+            "description": "Multiline flag for text fields",
+            "example": false
+          },
+          "codepage": {
+            "type": "string",
+            "description": "Codepage for text fields",
+            "example": "utf-8"
+          },
+          "type": {
+            "description": "Field type supported by public data-structure writes.",
+            "example": "text",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DataStructureWriteSpecType"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "Required for top-level and collection fields; may be omitted for any array item definition, including scalar items.",
+            "minLength": 1,
+            "example": "customer"
+          },
+          "spec": {
+            "description": "Nested specification: one item-definition object for an array, or an array of named fields for a collection. Not allowed on other field types.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DataStructureWriteSpecDto"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DataStructureWriteSpecDto"
+                }
+              }
+            ]
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "CreateDataStructureV3Dto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "example": "Customer Profile"
+          },
+          "teamId": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Owning team in the caller organization.",
+            "example": 10
+          },
+          "spec": {
+            "description": "Complete specification. Maximum field depth is 100; top-level fields count as depth 1. Top-level field names must be unique. Array item specifications may omit their name. Text, number, and boolean defaults must match the field type; empty text defaults become null. Date defaults are preserved as supplied. Password fields are not supported.",
+            "example": [
+              {
+                "name": "customer",
+                "type": "text"
+              }
+            ],
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DataStructureWriteSpecDto"
+            }
+          },
+          "strict": {
+            "type": "boolean",
+            "default": false,
+            "description": "Reject payload fields not present in the specification."
+          }
+        },
+        "required": [
+          "name",
+          "teamId",
+          "spec"
+        ]
+      },
+      "DataStructureCreatorDto": {
         "type": "object",
         "properties": {
           "id": {
             "type": "number",
-            "description": "Unique identifier of the data structure.",
-            "example": 42
+            "description": "Fusion user ID of the user who created the data structure.",
+            "example": 1234
           },
-          "name": {
+          "imsId": {
             "type": "string",
-            "description": "Display name of the data structure.",
-            "example": "Customer record"
-          },
-          "strict": {
-            "type": "boolean",
-            "description": "When true, all values stored against this structure must conform exactly to its spec.",
-            "example": false
-          },
-          "teamId": {
-            "type": "number",
-            "description": "ID of the team that owns this data structure. The search endpoint always scopes results to this team; clients can also use it as an explicit filter.",
-            "example": 88
+            "description": "IMS user ID of the user who created the data structure.",
+            "example": "A1B2C3D4E5F6@AdobeID"
           }
-        },
-        "required": [
-          "id",
-          "name",
-          "strict",
-          "teamId"
-        ]
-      },
-      "DataStructuresSearchResponseDto": {
-        "type": "object",
-        "properties": {
-          "_page": {
-            "description": "Pagination metadata",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PageMetadataDto"
-              }
-            ]
-          },
-          "_links": {
-            "description": "Pagination links",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PageLinksDto"
-              }
-            ]
-          },
-          "items": {
-            "description": "Array of data structures matching the search criteria.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DataStructureBaseDto"
-            }
-          }
-        },
-        "required": [
-          "_page",
-          "_links",
-          "items"
-        ]
+        }
       },
       "DataStructureSpecType": {
         "type": "string",
@@ -14661,6 +15606,30 @@
             "description": "ID of the team that owns this data structure. The search endpoint always scopes results to this team; clients can also use it as an explicit filter.",
             "example": 88
           },
+          "createdAt": {
+            "type": "string",
+            "description": "When the data structure was created (ISO 8601, server-owned). Data structures created before creation time was tracked report the tracking start time.",
+            "example": "2026-01-15T10:30:00.000Z",
+            "format": "date-time",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When the name, spec or strict mode last changed (ISO 8601, server-owned). null for data structures created before update tracking started and not changed since.",
+            "example": "2026-01-16T08:00:00.000Z",
+            "format": "date-time",
+            "nullable": true
+          },
+          "creator": {
+            "description": "User who created the data structure (server-owned). null when the creator was not recorded.",
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DataStructureCreatorDto"
+              }
+            ]
+          },
           "spec": {
             "description": "Specification Description",
             "type": "array",
@@ -14674,7 +15643,129 @@
           "name",
           "strict",
           "teamId",
+          "createdAt",
+          "updatedAt",
+          "creator",
           "spec"
+        ]
+      },
+      "UpdateDataStructureV3Dto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "example": "Customers"
+          },
+          "spec": {
+            "description": "Replaces the entire specification; fields are not merged. Maximum field depth is 100; top-level fields count as depth 1. Array item specifications may omit their name. Text, number, and boolean defaults must match the field type; empty text defaults become null. Date fields must omit the default property, including when null. Password fields are not supported.",
+            "example": [
+              {
+                "name": "customer",
+                "type": "text"
+              }
+            ],
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DataStructureWriteSpecDto"
+            }
+          },
+          "strict": {
+            "type": "boolean",
+            "description": "Reject payload fields not present in the specification."
+          }
+        }
+      },
+      "DataStructureBaseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "Unique identifier of the data structure.",
+            "example": 42
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name of the data structure.",
+            "example": "Customer record"
+          },
+          "strict": {
+            "type": "boolean",
+            "description": "When true, all values stored against this structure must conform exactly to its spec.",
+            "example": false
+          },
+          "teamId": {
+            "type": "number",
+            "description": "ID of the team that owns this data structure. The search endpoint always scopes results to this team; clients can also use it as an explicit filter.",
+            "example": 88
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When the data structure was created (ISO 8601, server-owned). Data structures created before creation time was tracked report the tracking start time.",
+            "example": "2026-01-15T10:30:00.000Z",
+            "format": "date-time",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When the name, spec or strict mode last changed (ISO 8601, server-owned). null for data structures created before update tracking started and not changed since.",
+            "example": "2026-01-16T08:00:00.000Z",
+            "format": "date-time",
+            "nullable": true
+          },
+          "creator": {
+            "description": "User who created the data structure (server-owned). null when the creator was not recorded.",
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DataStructureCreatorDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "strict",
+          "teamId",
+          "createdAt",
+          "updatedAt",
+          "creator"
+        ]
+      },
+      "DataStructuresSearchResponseDto": {
+        "type": "object",
+        "properties": {
+          "_page": {
+            "description": "Pagination metadata",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageMetadataDto"
+              }
+            ]
+          },
+          "_links": {
+            "description": "Pagination links",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageLinksDto"
+              }
+            ]
+          },
+          "items": {
+            "description": "Array of data structures matching the search criteria.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DataStructureBaseDto"
+            }
+          }
+        },
+        "required": [
+          "_page",
+          "_links",
+          "items"
         ]
       },
       "CloneDataStructureDto": {
@@ -14918,7 +16009,7 @@
             "example": "https://secure.gravatar.com/avatar/abc.jpg?d=mm"
           },
           "lastLogin": {
-            "type": "object",
+            "type": "string",
             "description": "Last login (ISO 8601).",
             "nullable": true
           },
