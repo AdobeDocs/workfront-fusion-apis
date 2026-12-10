@@ -54,7 +54,7 @@
     },
     {
       "name": "Data Stores",
-      "description": "Endpoints for managing data stores within your organization. These endpoints allow you to list all data stores scoped to a team, and retrieve details for a specific data store including its metadata and usage metrics such as record count and storage size."
+      "description": "Endpoints for managing data stores within your organization: list, get, create, update (PATCH) and clone data stores, look up their dependents, and create, read, update (PATCH), list and delete the records inside a data store. `createdAt`, `updatedAt` and `creator` are set by the server and are never accepted in a request body."
     },
     {
       "name": "Logs",
@@ -2787,7 +2787,7 @@
             "name": "orderby",
             "required": false,
             "in": "query",
-            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, name, accountName, expire. Invalid, empty or duplicate sort fields return 400.",
+            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, name, accountName, expire, createdAt. Invalid, empty or duplicate sort fields return 400.",
             "schema": {
               "example": "+id",
               "type": "string"
@@ -4267,6 +4267,329 @@
         ]
       }
     },
+    "/api/v3/hooks": {
+      "post": {
+        "description": "Creates a hook of `typeName` in `teamId` (requires permission to add hooks to that team). The hook type's parameters (e.g. `headers`, `method`, `stringify` for `custom-webhook`) are sent as top-level fields and validated against the type's manifest. `createdAt`, `updatedAt` and `creator` are server-owned.",
+        "operationId": "HooksV3Controller_create_v3",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HookFormV3Dto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Hook created successfully. If the post-write re-read fails, a minimal `{ id, name, url }` body is returned instead.",
+            "headers": {
+              "Location": {
+                "description": "Relative URL of the created hook (`/api/v3/hooks/{id}`), resolved against the request URL.",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/HookV3Dto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CreatedHookV3SnapshotDto"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "BadRequest",
+                  "status": 400,
+                  "title": "Invalid hook payload",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "Unauthorized",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "Forbidden",
+                  "status": 403,
+                  "title": "Access denied",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "ResourceNotFound",
+                  "status": 404,
+                  "title": "Invalid hook type.",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "InternalServerError",
+                  "status": 500,
+                  "title": "Server error",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": [],
+            "Organization ID": [],
+            "API Key": [],
+            "Region": []
+          }
+        ],
+        "summary": "Create a hook",
+        "tags": [
+          "Hooks"
+        ]
+      },
+      "get": {
+        "description": "Returns a paginated list of hooks in the caller organization that the requesting user is permitted to view.",
+        "operationId": "HooksV3Controller_getWebhooks_v3",
+        "parameters": [
+          {
+            "name": "property",
+            "required": false,
+            "in": "query",
+            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\nInvalid expressions or unsupported fields return 400. This is not a field-selection list.\n\nAllowed fields:\n- id\n- name\n- teamId\n- udid\n- type\n- queueCount\n- enabled\n- gone\n- typeName\n- scenarioId\n- priority\n- detached\n- automationType\n- automationId\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (at most 256 UTF-16 code units; Mongo: JavaScript-compatible regex syntax; PostgreSQL: ILIKE contains-like matching)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
+            "schema": {
+              "example": [
+                "teamId==3849"
+              ],
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "start",
+            "required": false,
+            "in": "query",
+            "description": "Opaque paging cursor: pass \"_page.next\" from the previous response unchanged, keeping the same \"orderby\". Omitted or empty values select the first page; invalid nonempty cursors return 400.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            },
+            "description": "Maximum number of items to return. Supplied values must be positive integers or return 400. Values above 200 are capped; omitted or empty values default to 50. Minimum 1."
+          },
+          {
+            "name": "orderby",
+            "required": false,
+            "in": "query",
+            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, name, teamId, udid, type, queueCount, priority, createdAt, updatedAt. Invalid, empty or duplicate sort fields return 400.",
+            "schema": {
+              "example": "+id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated list of hooks matching the provided search criteria.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetHooksListResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "BadRequest",
+                  "status": 400,
+                  "title": "Bad request",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "Unauthorized",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "Forbidden",
+                  "status": 403,
+                  "title": "Access denied",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "ResourceNotFound",
+                  "status": 404,
+                  "title": "Resource not found",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "InternalServerError",
+                  "status": 500,
+                  "title": "Server error",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": [],
+            "Organization ID": [],
+            "API Key": [],
+            "Region": []
+          }
+        ],
+        "summary": "List hooks",
+        "tags": [
+          "Hooks"
+        ]
+      }
+    },
     "/api/v3/hooks/dependents": {
       "get": {
         "description": "Reverse dependency lookup. Returns the hooks (id, name) in the organization that reference the given resource (`kind` + `id`). Only `kind=connection` is supported. Returns an empty array when nothing depends on it.",
@@ -5126,179 +5449,6 @@
         ]
       }
     },
-    "/api/v3/hooks": {
-      "get": {
-        "description": "Returns a paginated list of hooks in the caller organization that the requesting user is permitted to view.",
-        "operationId": "HooksV3Controller_getWebhooks_v3",
-        "parameters": [
-          {
-            "name": "property",
-            "required": false,
-            "in": "query",
-            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\nInvalid expressions or unsupported fields return 400. This is not a field-selection list.\n\nAllowed fields:\n- id\n- name\n- teamId\n- udid\n- type\n- queueCount\n- enabled\n- gone\n- typeName\n- scenarioId\n- priority\n- detached\n- automationType\n- automationId\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (at most 256 UTF-16 code units; Mongo: JavaScript-compatible regex syntax; PostgreSQL: ILIKE contains-like matching)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
-            "schema": {
-              "example": [
-                "teamId==3849"
-              ],
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            }
-          },
-          {
-            "name": "start",
-            "required": false,
-            "in": "query",
-            "description": "Opaque paging cursor: pass \"_page.next\" from the previous response unchanged, keeping the same \"orderby\". Omitted or empty values select the first page; invalid nonempty cursors return 400.",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 200,
-              "default": 50
-            },
-            "description": "Maximum number of items to return. Supplied values must be positive integers or return 400. Values above 200 are capped; omitted or empty values default to 50. Minimum 1."
-          },
-          {
-            "name": "orderby",
-            "required": false,
-            "in": "query",
-            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, name, teamId, udid, type, queueCount, priority. Invalid, empty or duplicate sort fields return 400.",
-            "schema": {
-              "example": "+id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Paginated list of hooks matching the provided search criteria.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GetHooksListResponseDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "example": {
-                  "type": "BadRequest",
-                  "status": 400,
-                  "title": "Bad request",
-                  "report": {
-                    "request-id": "abc-123-def-456",
-                    "x-organization-id": "2332"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "example": {
-                  "type": "Unauthorized",
-                  "status": 401,
-                  "title": "Authentication required",
-                  "report": {
-                    "request-id": "abc-123-def-456",
-                    "x-organization-id": "2332"
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Access denied",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "example": {
-                  "type": "Forbidden",
-                  "status": 403,
-                  "title": "Access denied",
-                  "report": {
-                    "request-id": "abc-123-def-456",
-                    "x-organization-id": "2332"
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "example": {
-                  "type": "ResourceNotFound",
-                  "status": 404,
-                  "title": "Resource not found",
-                  "report": {
-                    "request-id": "abc-123-def-456",
-                    "x-organization-id": "2332"
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Server error",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "example": {
-                  "type": "InternalServerError",
-                  "status": 500,
-                  "title": "Server error",
-                  "report": {
-                    "request-id": "abc-123-def-456",
-                    "x-organization-id": "2332"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Authorization": [],
-            "Organization ID": [],
-            "API Key": [],
-            "Region": []
-          }
-        ],
-        "summary": "List hooks",
-        "tags": [
-          "Hooks"
-        ]
-      }
-    },
     "/api/v3/hooks/{hookId}/queue": {
       "get": {
         "description": "Returns a paginated list of queued webhook events for the specified hook. Results can be filtered and sorted by received time and processing state.",
@@ -6143,7 +6293,7 @@
             "name": "property",
             "required": false,
             "in": "query",
-            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\n\nAllowed fields:\n- id\n- name\n- teamId\n- records\n- size\n- maxSize\n- dataStructureId\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (case-insensitive regex match)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
+            "description": "```\nProperty filters. Can be repeated and are AND-ed together.\nInvalid expressions or unsupported fields return 400. This is not a field-selection list.\n\nAllowed fields:\n- id\n- name\n- teamId\n- records\n- size\n- maxSize\n- dataStructureId\n- createdAt\n- updatedAt\n\nSupported operators:\n- ==  (equals)\n- !=  (not equals)\n- >   (greater than)\n- >=  (greater than or equal)\n- <   (less than)\n- <=  (less than or equal)\n- ~   (at most 256 UTF-16 code units; Mongo: JavaScript-compatible regex syntax; PostgreSQL: ILIKE contains-like matching)\n\nSpecial cases:\n- field           → field exists\n- !field          → field does not exist\n```",
             "schema": {
               "example": [
                 "teamId==3849"
@@ -6158,7 +6308,7 @@
             "name": "start",
             "required": false,
             "in": "query",
-            "description": "Paging cursor. Must correspond to \"orderby\" field and used only when it is set.",
+            "description": "Opaque paging cursor: pass \"_page.next\" from the previous response unchanged, keeping the same \"orderby\". Omitted or empty values select the first page; invalid nonempty cursors return 400.",
             "schema": {
               "type": "string"
             }
@@ -6173,13 +6323,13 @@
               "maximum": 200,
               "default": 50
             },
-            "description": "Maximum number of items to return. Must be a positive integer. Range 1–200."
+            "description": "Maximum number of items to return. Supplied values must be positive integers or return 400. Values above 200 are capped; omitted or empty values default to 50. Minimum 1."
           },
           {
             "name": "orderby",
             "required": false,
             "in": "query",
-            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, name, records, size, maxSize, dataStructureId.",
+            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, name, records, size, maxSize, dataStructureId, createdAt, updatedAt. Invalid, empty or duplicate sort fields return 400.",
             "schema": {
               "example": "+id",
               "type": "string"
@@ -6302,6 +6452,168 @@
           }
         ],
         "summary": "List data stores",
+        "tags": [
+          "Data Stores"
+        ]
+      },
+      "post": {
+        "description": "Creates a data store in the given team. `createdAt`, `updatedAt` and `creator` are set by the server and must not be sent. `maxSizeMB` is in megabytes; the response reports sizes in bytes. A `dataStructureId` is resolved through the data-structures API with the caller's token: it must be viewable by the caller and belong to the team (400 \"Data structure not found.\" otherwise; 503 when a dependency service is unavailable). Returns 409 when the organization license allows no more data stores or not enough storage.",
+        "operationId": "DataStoresV3Controller_create_v3",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDataStoreV3Dto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Data store created",
+            "headers": {
+              "Location": {
+                "description": "Path of the created data store, e.g. `/api/v3/data-stores/42`",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataStoreResponseV3Dto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "BadRequest",
+                  "status": 400,
+                  "title": "Bad request",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "Unauthorized",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "Forbidden",
+                  "status": 403,
+                  "title": "Access denied",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Resource conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "ResourceConflict",
+                  "status": 409,
+                  "title": "Resource conflict",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "InternalServerError",
+                  "status": 500,
+                  "title": "Server error",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "ServiceUnavailable",
+                  "status": 503,
+                  "title": "Service unavailable",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": [],
+            "Organization ID": [],
+            "API Key": [],
+            "Region": []
+          }
+        ],
+        "summary": "Create a data store",
         "tags": [
           "Data Stores"
         ]
@@ -6585,6 +6897,189 @@
           "Data Stores"
         ]
       },
+      "patch": {
+        "description": "Partial update: omitted fields stay unchanged, at least one field is required. `dataStructureId: null` detaches the data structure; a new `dataStructureId` must be viewable by the caller and belong to the store's team (400 otherwise, 503 when a dependency service is unavailable). `teamId`, `createdAt`, `updatedAt` and `creator` cannot be changed; a `teamId` in the body is ignored (legacy). Returns 409 when `maxSizeMB` is below the current usage or exceeds the free storage.",
+        "operationId": "DataStoresV3Controller_update_v3",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Numeric ID of the data store to update",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDataStoreV3Dto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Data store updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataStoreResponseV3Dto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "BadRequest",
+                  "status": 400,
+                  "title": "Bad request",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "Unauthorized",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "Forbidden",
+                  "status": 403,
+                  "title": "Access denied",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "ResourceNotFound",
+                  "status": 404,
+                  "title": "Resource not found",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Resource conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "ResourceConflict",
+                  "status": 409,
+                  "title": "Resource conflict",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "InternalServerError",
+                  "status": 500,
+                  "title": "Server error",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "ServiceUnavailable",
+                  "status": 503,
+                  "title": "Service unavailable",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": [],
+            "Organization ID": [],
+            "API Key": [],
+            "Region": []
+          }
+        ],
+        "summary": "Update a data store",
+        "tags": [
+          "Data Stores"
+        ]
+      },
       "delete": {
         "description": "Force delete of a data store.\n\n**Hard block**\n- Scenarios: rejected with `409` while any scenario is still using this data store (the response lists the blocking scenarios). Look them up via `GET /api/v3/scenarios/dependents?kind=dataStore&id={id}` and remove or repoint them first.",
         "operationId": "DataStoresV3Controller_delete_v3",
@@ -6597,14 +7092,6 @@
             "schema": {
               "example": 1,
               "type": "number"
-            }
-          },
-          {
-            "name": "authorization",
-            "required": true,
-            "in": "header",
-            "schema": {
-              "type": "string"
             }
           }
         ],
@@ -6747,9 +7234,222 @@
         ]
       }
     },
+    "/api/v3/data-stores/{id}/clone": {
+      "post": {
+        "description": "Creates a new data store with a copy of the source settings and all of its records. The body is optional: without `teamId` the clone goes to the source team, without `name` it is named \"{source name} (clone)\". A cross-team clone copies the data structure into the target team unless a `dataStructure` replacement is given; a replacement must belong to the target team (400 otherwise) and every copied record must match it (422 otherwise). The clone gets fresh `createdAt`, `updatedAt` and `creator`. Returns 409 when the organization license allows no more data stores or not enough storage, when the copied records exceed the size limit, or when a running scenario holds a source record (retry later).",
+        "operationId": "DataStoresV3Controller_clone_v3",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Numeric ID of the data store to clone",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloneDataStoreV3Dto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Data store cloned",
+            "headers": {
+              "Location": {
+                "description": "Path of the cloned data store, e.g. `/api/v3/data-stores/43`",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataStoreResponseV3Dto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "BadRequest",
+                  "status": 400,
+                  "title": "Data structure not found",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "Unauthorized",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "Forbidden",
+                  "status": 403,
+                  "title": "Access denied",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "ResourceNotFound",
+                  "status": 404,
+                  "title": "Data store not found",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Resource conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "ResourceConflict",
+                  "status": 409,
+                  "title": "Source records are locked by a running scenario",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "UnprocessableEntity",
+                  "status": 422,
+                  "title": "Records do not match the replacement data structure",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "InternalServerError",
+                  "status": 500,
+                  "title": "Server error",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "ServiceUnavailable",
+                  "status": 503,
+                  "title": "A dependency service is unavailable",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": [],
+            "Organization ID": [],
+            "API Key": [],
+            "Region": []
+          }
+        ],
+        "summary": "Clone a data store",
+        "tags": [
+          "Data Stores"
+        ]
+      }
+    },
     "/api/v3/data-stores/{dataStoreId}/data": {
       "get": {
-        "description": "Returns a paginated page of records, ordered by the store. Page with limit (1-200, default 50) and start (a numeric row offset, default 0). The store has no stable sortable field, so filtering/ordering by record data is not supported.",
+        "description": "Returns a paginated page of records. Filter with `property` (repeatable, ANDed) on `key` or `data.<field>` from the data store structure, e.g. `data.age>=30`, `data.name~smith`, `key==a,b`. Operators: == != < <= > >= ~ (case-insensitive regex, text fields only, at most 256 characters); `key==a,b` / `key!=a,b` match any/none of up to 10 keys, while `==` on a data field compares the whole value, commas included; `data.<field>` alone or `!data.<field>` for present/absent. Values are typed from the structure (number, boolean, ISO-8601 date). Sort with `orderby` on `key` or scalar `data.<field>`s outside arrays and collections, e.g. `-data.age,+key`; the default is `+key`, and the key always breaks ties. Paging is keyset: pass `_page.next` as `start` (with the same orderby, property and limit; `_links.next` does this) for the next page, limit 1-200 (default 50); a numeric `start` (former offset paging) is rejected with 400. Sorting a data field that holds values of different types (e.g. numbers and strings in a store without strict validation) can skip records across pages: keyset paging only compares values of the same type.",
         "operationId": "DataStoresDataV3Controller_getData_v3",
         "parameters": [
           {
@@ -6760,6 +7460,32 @@
             "schema": {
               "example": 1,
               "type": "number"
+            }
+          },
+          {
+            "name": "orderby",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated sort fields, `+` ascending (default) or `-` descending: `key` or `data.<field>`",
+            "schema": {
+              "example": "-data.age,+key",
+              "type": "string"
+            }
+          },
+          {
+            "name": "property",
+            "required": false,
+            "in": "query",
+            "description": "Filter expression on `key` or `data.<field>`; repeat for AND, e.g. `data.age>=30`",
+            "schema": {
+              "example": [
+                "data.age>=30",
+                "data.name~smith"
+              ],
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           },
           {
@@ -6776,10 +7502,9 @@
             "name": "start",
             "required": false,
             "in": "query",
-            "description": "Numeric row offset to start the page at (default 0)",
+            "description": "Opaque `c1.` cursor from `_page.next` of the previous page (same orderby); omit or leave empty for the first page. A value that is not a cursor for the current orderby is rejected with 400.",
             "schema": {
-              "example": 0,
-              "type": "number"
+              "type": "string"
             }
           }
         ],
@@ -6790,6 +7515,25 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DataStoreDataListSearchResponseV3Dto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "BadRequest",
+                  "status": 400,
+                  "title": "Invalid paging, filter or sort",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
                 }
               }
             }
@@ -6880,6 +7624,217 @@
           }
         ],
         "summary": "List data store records",
+        "tags": [
+          "Data Stores"
+        ]
+      },
+      "post": {
+        "description": "Creates a record with an optional key (generated when omitted) and data validated against the data store structure. An existing key is a conflict (409), never an overwrite. The team is the data store's team; a `teamId` in the body is ignored (legacy).",
+        "operationId": "DataStoresDataV3Controller_createData_v3",
+        "parameters": [
+          {
+            "name": "dataStoreId",
+            "required": true,
+            "in": "path",
+            "description": "Numeric ID of the data store",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDataStoreRecordV3Dto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Record created",
+            "headers": {
+              "Location": {
+                "description": "Path of the created record, e.g. `/api/v3/data-stores/7/data/alice`",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataStoreRecordResponseV3Dto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "BadRequest",
+                  "status": 400,
+                  "title": "Request body validation failed",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "Unauthorized",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "Forbidden",
+                  "status": 403,
+                  "title": "Access denied",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "ResourceNotFound",
+                  "status": 404,
+                  "title": "Data store or record not found",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Resource conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "ResourceConflict",
+                  "status": 409,
+                  "title": "A record with this key already exists.",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "UnprocessableEntity",
+                  "status": 422,
+                  "title": "Record does not match the data store structure",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "InternalServerError",
+                  "status": 500,
+                  "title": "Server error",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "ServiceUnavailable",
+                  "status": 503,
+                  "title": "Data store not installed",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": [],
+            "Organization ID": [],
+            "API Key": [],
+            "Region": []
+          }
+        ],
+        "summary": "Create data store record",
         "tags": [
           "Data Stores"
         ]
@@ -7082,6 +8037,365 @@
           }
         ],
         "summary": "Delete data store records",
+        "tags": [
+          "Data Stores"
+        ]
+      }
+    },
+    "/api/v3/data-stores/{dataStoreId}/data/{key}": {
+      "get": {
+        "description": "Returns one record of the data store by its key.",
+        "operationId": "DataStoresDataV3Controller_getRecord_v3",
+        "parameters": [
+          {
+            "name": "dataStoreId",
+            "required": true,
+            "in": "path",
+            "description": "Numeric ID of the data store",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "description": "Record key (URL-encoded)",
+            "schema": {
+              "example": "customer-42",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataStoreRecordResponseV3Dto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "Unauthorized",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "Forbidden",
+                  "status": 403,
+                  "title": "Access denied",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "ResourceNotFound",
+                  "status": 404,
+                  "title": "Data store or record not found",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "InternalServerError",
+                  "status": 500,
+                  "title": "Server error",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "ServiceUnavailable",
+                  "status": 503,
+                  "title": "Data store not installed",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": [],
+            "Organization ID": [],
+            "API Key": [],
+            "Region": []
+          }
+        ],
+        "summary": "Get data store record",
+        "tags": [
+          "Data Stores"
+        ]
+      },
+      "patch": {
+        "description": "Sets the given top-level fields of an existing record (404 when the key does not exist; never creates). Other fields are unchanged; nested objects and arrays are replaced whole. The merged record is validated strictly.",
+        "operationId": "DataStoresDataV3Controller_patchData_v3",
+        "parameters": [
+          {
+            "name": "dataStoreId",
+            "required": true,
+            "in": "path",
+            "description": "Numeric ID of the data store",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "description": "Record key (URL-encoded)",
+            "schema": {
+              "example": "customer-42",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDataStoreRecordV3Dto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Record updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataStoreRecordResponseV3Dto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "BadRequest",
+                  "status": 400,
+                  "title": "Request body validation failed",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "Unauthorized",
+                  "status": 401,
+                  "title": "Authentication required",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "Forbidden",
+                  "status": 403,
+                  "title": "Access denied",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "ResourceNotFound",
+                  "status": 404,
+                  "title": "Data store or record not found",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Resource conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "ResourceConflict",
+                  "status": 409,
+                  "title": "A record with this key already exists.",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "UnprocessableEntity",
+                  "status": 422,
+                  "title": "Record does not match the data store structure",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "InternalServerError",
+                  "status": 500,
+                  "title": "Server error",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "ServiceUnavailable",
+                  "status": 503,
+                  "title": "Data store not installed",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Authorization": [],
+            "Organization ID": [],
+            "API Key": [],
+            "Region": []
+          }
+        ],
+        "summary": "Update data store record",
         "tags": [
           "Data Stores"
         ]
@@ -7938,7 +9252,7 @@
         ]
       },
       "get": {
-        "description": "Returns a cursor-paginated, filterable list of data structures scoped to the org. Supply ?property=teamId==X to restrict to one team.",
+        "description": "Returns a cursor-paginated, filterable list of data structures scoped to the org. Supply ?property=teamId==X to restrict to one team. Sort by createdAt or updatedAt with orderby (e.g. -updatedAt); null updatedAt values sort last ascending and first descending, with id breaking ties.",
         "operationId": "DataStructuresControllerV3_search_v3",
         "parameters": [
           {
@@ -7981,7 +9295,7 @@
             "name": "orderby",
             "required": false,
             "in": "query",
-            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, name. Invalid, empty or duplicate sort fields return 400.",
+            "description": "Sort property and direction, e.g. +id (ascending) or -id (descending). Allowed fields: id, name, createdAt, updatedAt. Invalid, empty or duplicate sort fields return 400.",
             "schema": {
               "example": "+id",
               "type": "string"
@@ -10038,7 +11352,7 @@
     },
     "/api/v3/dlqs": {
       "get": {
-        "description": "Retrieves a cursor-paginated list of incomplete executions (DLQs) for an automation scenario. Supports sorting by creation date (`+created`, `-created`) and filtering via `property`. Pass `_page.next` from the previous response as `start` in subsequent requests to advance the cursor.",
+        "description": "Retrieves a cursor-paginated list of incomplete executions (DLQs). With `scenarioId`, lists the DLQs of that automation scenario (requires Automation View on it). Without `scenarioId`, lists the DLQs of every scenario in the organization the caller has Automation View on; scenarios without that permission are left out. Only in that mode, `property` also accepts a scenario filter: `property=scenarioId==<id>[,<id>...]` (equality only, up to 10 ids, at most one such filter; combines with the other filters). Other operators on `scenarioId`, or the filter together with the `scenarioId` parameter, return 400. Supports sorting by creation date (`+created`, `-created`) and filtering via `property`. Pass `_page.next` from the previous response as `start` in subsequent requests to advance the cursor.",
         "operationId": "DlqV3Controller_list_v3",
         "parameters": [
           {
@@ -10051,9 +11365,9 @@
           },
           {
             "name": "scenarioId",
-            "required": true,
+            "required": false,
             "in": "query",
-            "description": "Automation scenario whose DLQs are listed.",
+            "description": "Automation scenario whose DLQs are listed. Omit to list DLQs across the organization (then `property=scenarioId==<id>[,<id>...]` can narrow the list).",
             "schema": {
               "type": "number"
             }
@@ -10191,6 +11505,44 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "ServiceUnavailable",
+                  "status": 503,
+                  "title": "Authorization service unavailable (organization-wide list)",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway timeout",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "type": "GatewayTimeout",
+                  "status": 504,
+                  "title": "Organization-wide list took too long",
+                  "report": {
+                    "request-id": "abc-123-def-456",
+                    "x-organization-id": "2332"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -10201,7 +11553,7 @@
             "Region": []
           }
         ],
-        "summary": "List DLQs for a scenario",
+        "summary": "List DLQs",
         "tags": [
           "Incomplete Executions"
         ]
@@ -13727,25 +15079,6 @@
           "name"
         ]
       },
-      "HookDependentDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "number",
-            "description": "Hook ID",
-            "example": 123
-          },
-          "name": {
-            "type": "string",
-            "description": "Hook name",
-            "example": "My Workfront hook"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ]
-      },
       "HookCreatorV3Dto": {
         "type": "object",
         "properties": {
@@ -13929,6 +15262,67 @@
           "url": {
             "type": "string",
             "example": "https://hook.app.adobe.com/abc123"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "HookFormV3Dto": {
+        "type": "object",
+        "properties": {
+          "teamId": {
+            "type": "number",
+            "description": "ID of the team that will own the hook.",
+            "example": 12498
+          },
+          "name": {
+            "type": "string",
+            "description": "Optional name for the hook",
+            "example": "My New Hook"
+          },
+          "typeName": {
+            "type": "string",
+            "description": "Type name of the hook, e.g. 'custom-webhook', 'adobe-workfront', or 'workfront-planning'.",
+            "example": "custom-webhook"
+          },
+          "nativeQaPublicationId": {
+            "type": "string",
+            "description": "Exact native publication selector. Required for native hooks; not resource or execution authority."
+          },
+          "connectionId": {
+            "type": "number",
+            "description": "Connection ID for the hook (optional for connectionless webhooks)",
+            "example": 123
+          },
+          "automationType": {
+            "type": "string",
+            "description": "Automation type (e.g. \"agent\" for agent webhooks)",
+            "example": "agent"
+          },
+          "id": {
+            "type": "string",
+            "description": "Automation ID (e.g. agent ID)"
+          }
+        },
+        "required": [
+          "teamId",
+          "typeName"
+        ]
+      },
+      "HookDependentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "Hook ID",
+            "example": 123
+          },
+          "name": {
+            "type": "string",
+            "description": "Hook name",
+            "example": "My Workfront hook"
           }
         },
         "required": [
@@ -14519,71 +15913,24 @@
           }
         }
       },
-      "DataStores_PageMetadataDto": {
+      "CreatorV3Dto": {
         "type": "object",
         "properties": {
-          "orderby": {
-            "type": "string",
-            "description": "Sort order expression",
-            "example": "+id"
-          },
-          "start": {
-            "type": "string",
-            "description": "Cursor value of the first item in the current page",
-            "example": "123"
-          },
-          "next": {
-            "type": "string",
-            "description": "Cursor value for retrieving the next page",
-            "example": "124"
-          },
-          "property": {
-            "description": "Applied `property` filter expression(s) from the request",
-            "example": [
-              "teamId==304"
-            ],
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
-            ]
-          },
-          "type": {
-            "type": "string",
-            "description": "Resource type filter"
-          },
-          "count": {
+          "id": {
             "type": "number",
-            "description": "Number of items in the current page",
-            "example": 100
-          }
-        },
-        "required": [
-          "count"
-        ]
-      },
-      "DataStores_PageLinksDto": {
-        "type": "object",
-        "properties": {
-          "next": {
-            "type": "string",
-            "description": "URL to the next page of results",
-            "example": "/v3/{{resource}}?orderby=+id&start=123&property=teamId==304"
+            "example": 1234,
+            "description": "Fusion user id of the user who created the data store"
           },
-          "page": {
+          "imsId": {
             "type": "string",
-            "description": "URI template for pagination",
-            "example": "/v3/{{resource}}{?orderby,start,limit,property,type}"
+            "nullable": true,
+            "example": "ABC123@AdobeID",
+            "description": "IMS user id of the creator; null when it could not be resolved at creation time"
           }
         },
         "required": [
-          "page"
+          "id",
+          "imsId"
         ]
       },
       "DataStoreListItemResponseV3Dto": {
@@ -14602,7 +15949,7 @@
           "teamId": {
             "type": "number",
             "example": 100,
-            "description": "ID of the team that owns this data store. Filterable: pass property=teamId=<id> to scope the list to a single team; omit for an org-wide list."
+            "description": "ID of the team that owns this data store. Filterable: pass property=teamId==<id> to scope the list to a single team; omit for an org-wide list."
           },
           "records": {
             "type": "number",
@@ -14635,11 +15982,37 @@
           "strict": {
             "type": "boolean",
             "description": "Whether validation is strict"
+          },
+          "createdAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "example": "2026-01-15T10:00:00.000Z",
+            "description": "When the data store was created (server-owned). null for data stores created before creation tracking was introduced. Filterable, e.g. property=createdAt>=2026-01-01. Sortable, e.g. orderby=-createdAt; null sorts last ascending and first descending"
+          },
+          "updatedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "example": "2026-01-15T10:00:00.000Z",
+            "description": "When the data store metadata (name, data structure, max size) last changed (server-owned). Record writes do not change it. null for data stores that have not been created or updated since tracking was introduced. Filterable. Sortable, e.g. orderby=-updatedAt; null sorts last ascending and first descending"
+          },
+          "creator": {
+            "nullable": true,
+            "description": "User who created the data store (server-owned). null for data stores created before creator tracking was introduced",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CreatorV3Dto"
+              }
+            ]
           }
         },
         "required": [
           "spec",
-          "strict"
+          "strict",
+          "createdAt",
+          "updatedAt",
+          "creator"
         ]
       },
       "DataStoreListSearchResponseDto": {
@@ -14649,7 +16022,7 @@
             "description": "Pagination metadata",
             "allOf": [
               {
-                "$ref": "#/components/schemas/DataStores_PageMetadataDto"
+                "$ref": "#/components/schemas/PageMetadataDto"
               }
             ]
           },
@@ -14657,7 +16030,7 @@
             "description": "Pagination links",
             "allOf": [
               {
-                "$ref": "#/components/schemas/DataStores_PageLinksDto"
+                "$ref": "#/components/schemas/PageLinksDto"
               }
             ]
           },
@@ -14694,6 +16067,208 @@
           "name"
         ]
       },
+      "CreateDataStoreV3Dto": {
+        "type": "object",
+        "properties": {
+          "teamId": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Owning team in the caller organization.",
+            "example": 10
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Data store name. Surrounding whitespace is removed.",
+            "example": "Customers"
+          },
+          "dataStructureId": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Data structure (in the same team) that records must follow.",
+            "example": 25
+          },
+          "maxSizeMB": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8589934591,
+            "description": "Maximum storage size in MB.",
+            "example": 10
+          }
+        },
+        "required": [
+          "teamId",
+          "name",
+          "dataStructureId",
+          "maxSizeMB"
+        ]
+      },
+      "DataStoreResponseV3Dto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 1,
+            "description": "Unique numeric identifier of the data store"
+          },
+          "name": {
+            "type": "string",
+            "example": "My Store",
+            "description": "Name of the data store"
+          },
+          "teamId": {
+            "type": "number",
+            "example": 100,
+            "description": "ID of the team that owns this data store. Filterable: pass property=teamId==<id> to scope the list to a single team; omit for an org-wide list."
+          },
+          "records": {
+            "type": "number",
+            "example": 42,
+            "description": "Count of records stored in the data store"
+          },
+          "size": {
+            "type": "number",
+            "example": 2097152,
+            "description": "Current storage used by the data store, in bytes (e.g. 2097152 = 2 MiB)"
+          },
+          "maxSize": {
+            "type": "number",
+            "example": 10485760,
+            "description": "Maximum allowed storage capacity, in bytes (set via create/patch maxSizeMB × 1,048,576; e.g. 10485760 = 10 MiB)"
+          },
+          "dataStructureId": {
+            "type": "number",
+            "nullable": true,
+            "example": 10,
+            "description": "ID of the linked data structure; null when no structure is assigned"
+          },
+          "spec": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "Spec field for this data store"
+          },
+          "strict": {
+            "type": "boolean",
+            "description": "Whether validation is strict"
+          },
+          "createdAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "example": "2026-01-15T10:00:00.000Z",
+            "description": "When the data store was created (server-owned). null for data stores created before creation tracking was introduced. Filterable, e.g. property=createdAt>=2026-01-01. Sortable, e.g. orderby=-createdAt; null sorts last ascending and first descending"
+          },
+          "updatedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "example": "2026-01-15T10:00:00.000Z",
+            "description": "When the data store metadata (name, data structure, max size) last changed (server-owned). Record writes do not change it. null for data stores that have not been created or updated since tracking was introduced. Filterable. Sortable, e.g. orderby=-updatedAt; null sorts last ascending and first descending"
+          },
+          "creator": {
+            "nullable": true,
+            "description": "User who created the data store (server-owned). null for data stores created before creator tracking was introduced",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CreatorV3Dto"
+              }
+            ]
+          },
+          "url": {
+            "type": "string",
+            "format": "uri-reference",
+            "description": "Path of this data store, relative to the API host",
+            "example": "/api/v3/data-stores/42"
+          }
+        },
+        "required": [
+          "spec",
+          "strict",
+          "createdAt",
+          "updatedAt",
+          "creator",
+          "url"
+        ]
+      },
+      "DataStoreReplacementV3Dto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "dataStructure"
+            ],
+            "description": "Dependency kind to replace.",
+            "example": "dataStructure"
+          },
+          "targetId": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Resource to use instead of the source dependency.",
+            "example": 31
+          }
+        },
+        "required": [
+          "kind",
+          "targetId"
+        ]
+      },
+      "CloneDataStoreV3Dto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Name of the clone. Surrounding whitespace is removed; empty means absent. Default: \"{source name} (clone)\".",
+            "example": "Customers (clone)"
+          },
+          "teamId": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Target team. Default: the source's team.",
+            "example": 10
+          },
+          "replacements": {
+            "uniqueItems": true,
+            "maxItems": 1,
+            "description": "Dependency replacements. Only `dataStructure` is supported; the target must be in the target team and compatible with the cloned records. Without a replacement, a same-team clone reuses the source data structure and a cross-team clone copies it into the target team.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DataStoreReplacementV3Dto"
+            }
+          }
+        }
+      },
+      "UpdateDataStoreV3Dto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "New name. Surrounding whitespace is removed.",
+            "example": "Customers (EU)"
+          },
+          "dataStructureId": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "description": "New data structure (in the same team). null detaches the data structure.",
+            "example": 25
+          },
+          "maxSizeMB": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8589934591,
+            "description": "New maximum storage size in MB. Must not be below the current usage.",
+            "example": 20
+          }
+        }
+      },
       "DataStoreRecordItemV3Dto": {
         "type": "object",
         "properties": {
@@ -14719,7 +16294,7 @@
             "description": "Pagination metadata",
             "allOf": [
               {
-                "$ref": "#/components/schemas/DataStores_PageMetadataDto"
+                "$ref": "#/components/schemas/PageMetadataDto"
               }
             ]
           },
@@ -14727,7 +16302,7 @@
             "description": "Pagination links",
             "allOf": [
               {
-                "$ref": "#/components/schemas/DataStores_PageLinksDto"
+                "$ref": "#/components/schemas/PageLinksDto"
               }
             ]
           },
@@ -14743,6 +16318,48 @@
           "_links",
           "items"
         ]
+      },
+      "DataStoreRecordResponseV3Dto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Record key",
+            "example": "customer-42"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true,
+            "example": {
+              "email": "jane@example.com",
+              "score": 7
+            },
+            "description": "Stored record payload"
+          }
+        },
+        "required": [
+          "key",
+          "data"
+        ]
+      },
+      "CreateDataStoreRecordV3Dto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Record key. When omitted or empty the server generates one.",
+            "example": "customer-42"
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true,
+            "example": {
+              "email": "jane@example.com",
+              "score": 7
+            },
+            "description": "Record payload, validated against the data store structure. Default: empty object."
+          }
+        }
       },
       "DataStoreDataDeleteResponseDto": {
         "type": "object",
@@ -14771,6 +16388,23 @@
         "required": [
           "deleted",
           "failed"
+        ]
+      },
+      "UpdateDataStoreRecordV3Dto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": true,
+            "example": {
+              "email": "jane@example.com",
+              "score": 7
+            },
+            "description": "Top-level fields to set; other fields are unchanged and nested objects are replaced whole. The merged record is validated against the data store structure."
+          }
+        },
+        "required": [
+          "data"
         ]
       },
       "CursorPageMetadataDto": {
